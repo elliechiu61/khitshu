@@ -1,0 +1,4 @@
+# 明確告訴 Netlify：中繼程式（Functions）放在 netlify/functions 資料夾，
+# 這樣連「拖拉手動部署」也會把它一起部署上去。
+[functions]
+  directory = "netlify/functions"

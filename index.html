@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>開發記錄表系統</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;background:#f5f3ef;color:#1a1a1a}
+.nav{background:#111;color:#fff;height:52px;display:flex;align-items:center;padding:0 20px;gap:12px;position:sticky;top:0;z-index:100}
+.nav .brand{flex:1;font-weight:bold;letter-spacing:3px;font-size:14px}
+.nav button{padding:5px 12px;border:1px solid rgba(255,255,255,.3);border-radius:5px;color:#fff;background:transparent;cursor:pointer;font-size:12px;font-family:inherit}
+.nav .on{background:#c0392b;border-color:#c0392b}
+.wrap{max-width:820px;margin:0 auto;padding:28px 20px}
+.card{background:#fff;border-radius:10px;padding:22px 26px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.ctitle{font-size:11px;font-weight:bold;letter-spacing:3px;color:#c0392b;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ctitle::after{content:'';flex:1;height:1px;background:#eee}
+.hd{display:flex;align-items:center;margin-bottom:16px}
+.hd h2{flex:1;font-size:17px;font-weight:bold;margin:0}
+.bs{padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;border:none;font-weight:bold;font-family:inherit}
+.bp{background:#c0392b;color:#fff}.bg{background:#fff;border:1px solid #ccc;color:#333}
+.bp:disabled{background:#ccc;cursor:not-allowed}
+table.st{width:100%;border-collapse:collapse;font-size:13px}
+table.st th{background:#111;color:#fff;padding:8px 12px;text-align:left}
+table.st td{padding:9px 12px;border-bottom:1px solid #eee;vertical-align:middle}
+table.st tr:hover td{background:#fdf0ee;cursor:pointer}
+.tag{padding:2px 8px;border-radius:10px;font-size:11px;background:#eafaea;color:#2a6a2a;border:1px solid #9dd49d}
+.tag.e{background:#f5f5f5;color:#aaa;border-color:#ddd}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:200}
+.modal{background:#fff;border-radius:10px;padding:30px;width:380px}
+.modal h3{font-size:15px;font-weight:bold;margin:0 0 18px}
+.mf{margin-bottom:14px}.mf label{display:block;font-size:12px;color:#666;margin-bottom:5px}
+.mf input{width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:13px}
+.ma{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.uz{border:2px dashed #ccc;border-radius:8px;padding:22px;text-align:center;cursor:pointer;position:relative;background:#f9f8f6}
+.uz:hover{border-color:#c0392b;background:#fdf0ee}
+.uz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.ok{display:none;align-items:center;gap:8px;padding:9px 12px;background:#eafaea;border:1px solid #9dd49d;border-radius:7px;margin-top:10px;font-size:13px;color:#2a6a2a}
+.ok.show{display:flex}
+.tw{overflow-x:auto;border:1px solid #eee;border-radius:6px}
+table.pv{width:100%;border-collapse:collapse;font-size:12px}
+table.pv thead{background:#1a1a1a;color:#fff}
+table.pv th{padding:6px 9px;text-align:left;white-space:nowrap}
+table.pv td{padding:6px 9px;border-bottom:1px solid #eee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.ml{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.mi{position:relative;border:1px solid #eee;border-radius:7px;overflow:hidden;background:#f9f8f6}
+.mi img{width:100%;max-height:150px;object-fit:contain;display:block;padding:8px}
+.mr2{position:absolute;top:6px;right:6px;width:20px;height:20px;background:rgba(0,0,0,.4);color:#fff;border:none;border-radius:50%;font-size:12px;cursor:pointer}
+.me2{border:2px dashed #ccc;border-radius:8px;padding:20px;text-align:center;color:#aaa;font-size:13px;position:relative;background:#f9f8f6;cursor:pointer}
+.me2:hover{border-color:#c0392b;background:#fdf0ee}
+.me2 input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.genbtn{width:100%;padding:14px;background:#c0392b;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:bold;letter-spacing:2px;cursor:pointer;font-family:inherit}
+.genbtn:disabled{background:#ccc;cursor:not-allowed}
+.pw2{display:none;margin-top:10px}.pw2.show{display:block}
+.pb{height:5px;background:#eee;border-radius:3px;overflow:hidden}
+.pf{height:100%;width:0;background:#c0392b;transition:width .2s;border-radius:3px}
+.pt{font-size:11px;color:#888;margin-top:5px;text-align:center}
+.rh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rh h3{flex:1;font-size:15px;font-weight:bold;margin:0}
+table.rt{width:100%;border-collapse:collapse;font-size:13px}
+table.rt th{background:#111;color:#fff;padding:8px 12px;text-align:left}
+table.rt td{padding:9px 12px;border-bottom:1px solid #eee;vertical-align:middle}
+table.rt tr:hover td{background:#fdf0ee;cursor:pointer}
+.he{display:inline-block;width:6px;height:6px;background:#c0392b;border-radius:50%;margin-left:5px;vertical-align:middle}
+.etop{background:#fff;border-bottom:1px solid #ddd;padding:10px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:52px;z-index:90}
+.fp{background:#fff;max-width:800px;margin:16px auto;padding:28px 36px;box-shadow:0 2px 12px rgba(0,0,0,.07);border-radius:4px}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fb{border:1px solid #bbb;border-radius:4px;padding:10px 12px}
+.fbt{font-size:11px;font-weight:bold;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #eee}
+.ff{display:flex;align-items:baseline;gap:4px;margin-bottom:5px;font-size:11px}
+.ff label{color:#777;white-space:nowrap;min-width:76px}
+.fv{flex:1;font-weight:bold;font-size:11px;color:#1a1a1a;min-width:0}
+input.fv{border:none;border-bottom:1px solid #ddd;background:transparent;font-family:inherit;font-size:11px;font-weight:bold;color:#1a1a1a;padding:1px 3px;width:100%;outline:none}
+input.fv:focus{border-bottom-color:#c0392b;background:#fffbfb}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.sh{background:#f5f3ef;font-size:11px;font-weight:bold;text-align:center;padding:4px 0;margin-bottom:7px;border-bottom:1px solid #eee}
+.frb{display:grid;grid-template-columns:1fr 190px;gap:10px}
+.cr{display:flex;align-items:center;gap:5px;font-size:11px;color:#555;margin-bottom:3px}
+.cr input[type=checkbox]{width:12px;height:12px;margin:0;cursor:pointer}
+.sf{display:flex;align-items:baseline;gap:4px;font-size:10px;color:#555;margin-bottom:3px;padding-left:14px}
+.sf label{min-width:50px;color:#888}
+.sf input{border:none;border-bottom:1px solid #ddd;background:transparent;font-family:inherit;font-size:10px;color:#1a1a1a;flex:1;outline:none;padding:1px 2px}
+textarea.bta{width:100%;border:none;background:transparent;font-family:inherit;font-size:11px;color:#1a1a1a;resize:none;outline:none;min-height:55px;padding:3px}
+.toast{position:fixed;bottom:20px;right:20px;background:#2a6a2a;color:#fff;padding:8px 16px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="pg-login" style="background:#111;min-height:100vh;display:flex;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:10px;padding:40px;width:320px;box-shadow:0 8px 40px rgba(0,0,0,.3)">
+    <h1 style="font-size:18px;text-align:center;margin-bottom:6px;letter-spacing:2px">開發記錄表系統</h1>
+    <p style="font-size:12px;color:#999;text-align:center;margin-bottom:24px">請登入管理員帳號</p>
+    <div style="margin-bottom:14px"><label style="display:block;font-size:12px;color:#666;margin-bottom:5px">帳號</label><input id="inp-u" type="text" placeholder="帳號" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px"></div>
+    <div style="margin-bottom:14px"><label style="display:block;font-size:12px;color:#666;margin-bottom:5px">密碼</label><input id="inp-pw" type="password" placeholder="密碼" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px" onkeydown="if(event.key==='Enter')handleLogin()"></div>
+    <button onclick="handleLogin()" style="width:100%;padding:12px;background:#c0392b;color:#fff;border:none;border-radius:6px;font-size:15px;font-weight:bold;cursor:pointer;letter-spacing:2px;font-family:inherit">登　入</button>
+    <div id="lerr" style="color:#c0392b;font-size:12px;text-align:center;margin-top:8px;min-height:16px"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="pg-main" style="display:none">
+  <div class="nav">
+    <div class="brand">開發記錄表系統</div>
+    <button id="btnAdmin" class="on" onclick="goAdmin()">後台管理</button>
+    <button id="btnFront" style="display:none" onclick="goFront()">前台作業</button>
+    <button id="superMenu" style="display:none" onclick="goSuper()">⚙ 帳號管理</button>
+    <span style="font-size:12px;color:#aaa" id="navun"></span>
+    <span style="font-size:11px;color:#aaa;display:flex;align-items:center;gap:4px">
+      <span id="sbDot" style="width:7px;height:7px;border-radius:50%;background:#666;display:inline-block"></span>
+      <span id="sbLabel">雲端</span>
+    </span>
+    <button onclick="goTrash()" style="color:#aaa;background:none;border:none;cursor:pointer;font-size:12px;font-family:inherit">🗑 垃圾桶</button>
+    <button onclick="openChangePwModal()" style="color:#aaa;background:none;border:none;cursor:pointer;font-size:12px;font-family:inherit">修改密碼</button>
+    <button onclick="logout()" style="color:#aaa;background:none;border:none;cursor:pointer;font-size:12px;font-family:inherit">登出</button>
+  </div>
+
+  <div id="adminWrap" class="wrap">
+    <div class="hd"><h2>基地一覽</h2><button class="bs bp" onclick="openM()">＋ 新增基地</button></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div id="empMsg" style="text-align:center;padding:40px;color:#aaa">尚無基地，請點「＋ 新增基地」</div>
+      <table class="st" id="stbl" style="display:none">
+        <thead><tr><th style="width:40px">#</th><th>基地名稱</th><th style="width:110px">建檔日期</th><th>狀態</th><th style="width:80px">操作</th></tr></thead>
+        <tbody id="stbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SUPER ADMIN PANEL -->
+  <div id="superWrap" style="display:none">
+    <div class="wrap">
+      <div class="hd"><h2>帳號管理</h2><button class="bs bp" onclick="openNewAdminModal()">＋ 新增管理員</button></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="st" id="adminsTbl">
+          <thead><tr><th style="width:40px">#</th><th>帳號</th><th>名稱</th><th>密碼</th><th>角色</th><th style="width:120px">操作</th></tr></thead>
+          <tbody id="adminsTbody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="ctitle">修改我的密碼</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <input id="newPwInput" type="password" placeholder="輸入新密碼" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;font-size:13px;flex:1;min-width:150px">
+          <button class="bs bp" onclick="changeMyPassword('newPwInput','pwMsg')">確認修改</button>
+          <span id="pwMsg" style="font-size:12px;color:#2a6a2a;font-weight:bold"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRASH (垃圾桶) -->
+  <div id="trashWrap" style="display:none">
+    <div class="wrap">
+      <div class="hd"><h2>🗑 垃圾桶</h2><button class="bs bg" onclick="goAdmin()">← 返回一覽</button></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="trashEmp" style="text-align:center;padding:40px;color:#aaa">垃圾桶是空的</div>
+        <table class="st" id="trashTbl" style="display:none">
+          <thead><tr><th style="width:40px">#</th><th>基地名稱</th><th style="width:110px">建檔日期</th><th>狀態</th><th style="width:170px">操作</th></tr></thead>
+          <tbody id="trashTbody"></tbody>
+        </table>
+      </div>
+      <div style="font-size:12px;color:#999;padding:8px 4px">提醒：按「永久刪除」後將無法復原。</div>
+    </div>
+  </div>
+
+  <div id="frontWrap" style="display:none">
+    <div class="wrap">
+      <div style="text-align:center;margin-bottom:24px">
+        <div id="fsname" style="font-size:18px;color:#c0392b;font-weight:bold;margin-bottom:4px"></div>
+        <div style="font-size:22px;font-weight:bold;letter-spacing:4px">開發記錄表產生器</div>
+        <div style="width:48px;height:3px;background:#c0392b;margin:10px auto"></div>
+        <div style="color:#888;font-size:13px">上傳 Excel 清冊與基地圖，批次產出每筆地址一頁的可列印 PDF</div>
+      </div>
+      <div class="card">
+        <div class="ctitle">② 上傳 Excel 清冊</div>
+        <div class="uz" id="exzone"><input type="file" id="exi" accept=".xlsx,.xls" onchange="handleEx(this.files[0])"><div style="font-size:26px;margin-bottom:6px">📊</div><div style="font-size:14px;font-weight:500;margin-bottom:3px">點擊或拖曳 Excel 檔案</div><div style="font-size:11px;color:#999">支援 .xlsx / .xls</div></div>
+        <div class="ok" id="exok">✅ <span id="exname"></span><button class="bs bg" style="margin-left:auto;padding:4px 10px;font-size:11px" onclick="downloadExcel()">⬇ 下載 Excel</button><label class="bs bg" style="cursor:pointer;padding:4px 10px;font-size:11px;margin-left:6px">重新上傳<input type="file" id="exre" accept=".xlsx,.xls" style="display:none" onchange="handleEx(this.files[0]);this.value=''"></label></div>
+        <div id="psec" style="display:none;margin-top:14px"><div style="font-size:12px;color:#666;margin-bottom:6px">共 <strong id="rc" style="font-size:18px;color:#c0392b">0</strong> 筆資料</div><div class="tw"><table class="pv" id="ptbl"><thead></thead><tbody></tbody></table></div></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">③ 上傳基地圖（可多張）</div>
+        <div id="maptb" style="display:none;align-items:center;justify-content:space-between;margin-bottom:8px"><span id="mapcnt" style="font-size:13px;color:#666"></span><label class="bs bg" style="cursor:pointer;padding:4px 10px;font-size:11px">＋ 新增<input type="file" id="mapadd" accept="image/*" multiple style="display:none" onchange="loadMaps(this.files);this.value=''"></label></div>
+        <div id="maplist" class="ml"></div>
+        <div class="me2" id="mapemp"><input type="file" id="map1" accept="image/*" multiple onchange="loadMaps(this.files)"><div style="font-size:24px;margin-bottom:5px">🗺️</div><div>點擊或拖曳基地圖</div></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">④ 產出 PDF</div>
+        <button class="genbtn" id="gbtn" disabled onclick="startGen()">⬇ 產出並下載 PDF</button>
+        <div class="pw2" id="pw1"><div class="pb"><div class="pf" id="pf1"></div></div><div class="pt" id="pt1"></div></div>
+        <div style="font-size:12px;text-align:center;margin-top:8px;min-height:18px;color:#888" id="sm1"></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">修改我的密碼</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <input id="newPwInput2" type="password" placeholder="輸入新密碼" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;font-size:13px;flex:1;min-width:150px">
+          <button class="bs bp" onclick="changeMyPassword('newPwInput2','pwMsg2')">確認修改</button>
+          <span id="pwMsg2" style="font-size:12px;color:#2a6a2a;font-weight:bold"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ctitle">⑤ 表單更新</div>
+        <div id="rl" style="color:#aaa;font-size:13px;text-align:center;padding:20px">請先上傳 Excel 清冊</div>
+        <div id="rr" style="display:none">
+          <div class="rh"><h3>資料一覽</h3><button class="bs bg" style="font-size:11px;padding:4px 10px" onclick="saveSite()">💾 儲存</button><button class="bs bp" style="font-size:11px;padding:4px 10px" onclick="dlPDF()">⬇ 下載更新 PDF</button></div>
+          <div class="pw2" id="pw2"><div class="pb"><div class="pf" id="pf2"></div></div><div class="pt" id="pt2"></div></div>
+          <div class="tw"><table class="rt"><thead><tr><th style="width:44px">#</th><th>所有權人</th><th>建物門牌</th><th style="width:120px">最後修改</th></tr></thead><tbody id="rb"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="editWrap" style="display:none;background:#f5f3ef">
+    <div class="etop"><button class="bs bg" style="font-size:11px" onclick="backToRoster()">← 返回一覽</button><span style="font-size:12px;color:#666;flex:1" id="epi"></span><button class="bs bp" style="font-size:11px;padding:5px 12px" onclick="dlPDF()">⬇ 下載 PDF</button></div>
+    <div class="fp" id="fp"></div>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div class="ov" id="changePwMv" style="display:none">
+  <div class="modal" style="width:340px">
+    <h3>修改我的密碼</h3>
+    <div class="mf"><label>新密碼 *</label><input id="changePwInput" type="password" placeholder="輸入新密碼" onkeydown="if(event.key==='Enter')saveChangePw()"></div>
+    <div style="color:#c0392b;font-size:12px;margin-top:6px;min-height:14px" id="changePwErr"></div>
+    <div class="ma">
+      <button class="bs bg" onclick="closeChangePwModal()">取消</button>
+      <button class="bs bp" onclick="saveChangePw()">確認修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT ADMIN MODAL -->
+<div class="ov" id="editAdminMv" style="display:none">
+  <div class="modal">
+    <h3>編輯管理員</h3>
+    <div class="mf"><label>帳號</label><input id="editAdminU" type="text" readonly style="background:#f5f5f5;color:#999"></div>
+    <div class="mf"><label>名稱 *</label><input id="editAdminN" type="text" placeholder="顯示名稱"></div>
+    <div class="mf"><label>新密碼（不修改請留空）</label><input id="editAdminP" type="password" placeholder="留空表示不修改"></div>
+    <div style="color:#c0392b;font-size:12px;margin-top:6px;min-height:14px" id="editAdminErr"></div>
+    <div class="ma">
+      <button class="bs bg" onclick="closeEditAdminModal()">取消</button>
+      <button class="bs bp" onclick="saveEditAdmin()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW ADMIN MODAL -->
+<div class="ov" id="adminMv" style="display:none">
+  <div class="modal">
+    <h3>新增管理員</h3>
+    <div class="mf"><label>帳號 *</label><input id="newAdminU" type="text" placeholder="帳號"></div>
+    <div class="mf"><label>密碼 *</label><input id="newAdminP" type="password" placeholder="密碼"></div>
+    <div class="mf"><label>名稱 *</label><input id="newAdminN" type="text" placeholder="顯示名稱"></div>
+    <div style="color:#c0392b;font-size:12px;margin-top:6px;min-height:14px" id="newAdminErr"></div>
+    <div class="ma">
+      <button class="bs bg" onclick="closeNewAdminModal()">取消</button>
+      <button class="bs bp" onclick="createAdmin()">建立</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="mv" style="display:none">
+  <div class="modal">
+    <h3>新增基地</h3>
+    <div class="mf"><label>基地名稱 *</label><input id="sninput" type="text" placeholder="例：四維路基地" maxlength="50" onkeydown="if(event.key==='Enter')createSite()"></div>
+    <div style="color:#c0392b;font-size:12px;margin-top:6px;min-height:14px" id="merr"></div>
+    <div class="ma"><button class="bs bg" onclick="closeM()">取消</button><button class="bs bp" onclick="createSite()">建立</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Supabase Config ──
+// 透過自家網域 (/sb) 由 Netlify 在伺服器端代理到 Supabase，
+// 瀏覽器完全不會碰到 supabase.co，因此 iCloud 私密轉送 / 廣告攔截 / DNS 封鎖都擋不到。
+// （需搭配與 index.html 同層的 _redirects 檔，內容見部署說明。）
+var SB_PROJECT = 'https://exkutbjiquikghlqkbfj.supabase.co';
+var SB_URL = (location.protocol === 'https:' || location.protocol === 'http:') ? '/sb' : SB_PROJECT;
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV4a3V0YmppcXVpa2dobHFrYmZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MDczMzYsImV4cCI6MjA5NTM4MzMzNn0.s26RHk7R_eRc-aUmorHqrVo8XySAwphOx4_T2eL0jPA';
+var SB_HEADERS = {'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
+
+var sites=[],trash=[],me=null,curId=null,exRows=[],edits=[],maps=[],curIdx=-1;
+function g(id){return document.getElementById(id)}
+
+// ── Supabase Functions ──
+function setSbStatus(ok){
+  g('sbDot').style.background = ok ? '#4caf50' : '#f44336';
+  g('sbLabel').textContent = ok ? '雲端 ✓' : '雲端 ✗';
+}
+
+async function sbFetch(path, method, body){
+  var opts = {method:method||'GET', headers:SB_HEADERS};
+  if(body) opts.body = JSON.stringify(body);
+  var resp = await fetch(SB_URL+'/rest/v1/'+path, opts);
+  if(!resp.ok){
+    var err = await resp.text();
+    throw new Error(err);
+  }
+  var text = await resp.text();
+  return text ? JSON.parse(text) : null;
+}
+
+var _loadingFromSb=false;
+async function loadFromSupabase(){
+  if(_loadingFromSb) return;          // 避免同時被觸發兩次互相干擾
+  _loadingFromSb=true;
+  try{
+    var data = await sbFetch('sites?select=*&order=created_at.asc','GET');
+    if(data){
+      // ★ 重點修正：先「不下載地圖」就把清單建好，讓表格立刻顯示，
+      //   不再因為某張基地圖在手機上載入失敗而害整個清單一起消失。
+      var all = data.map(function(s){
+        return {
+          id: s.id,
+          name: s.name,
+          date: s.created_at,
+          rows: s.excel_rows||[],
+          edits: s.edits||[],
+          maps: [],
+          mapsLoaded: false,
+          owner: s.owner||'admin',
+          deleted: s.deleted===true
+        };
+      });
+      sites = all.filter(function(x){return !x.deleted});
+      trash = all.filter(function(x){return x.deleted});
+      try{localStorage.setItem('kaifa', JSON.stringify({sites:sites,trash:trash}));}catch(e){}
+      setSbStatus(true);
+      renderSites();renderTrash();
+      showToast('✓ 已從雲端載入資料');
+      // 地圖改成「背景慢慢載」，盡力而為，失敗也不影響清單顯示。
+      sites.forEach(function(s){ prefetchMaps(s); });
+    }
+  }catch(e){
+    console.warn('Supabase load error:',e);
+    setSbStatus(false);
+    // 只有在「目前完全沒有資料」時才退回讀本機快取，避免洗掉雲端已載入的資料。
+    if(!sites.length){
+      try{var d=localStorage.getItem('kaifa');if(d){var p=JSON.parse(d);sites=p.sites||[];trash=p.trash||[];}}catch(e2){}
+    }
+    renderSites();renderTrash();
+    showSbError(e);   // ★ 把真正的錯誤原因顯示在畫面上，方便診斷
+  }finally{
+    _loadingFromSb=false;
+  }
+}
+
+function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+// 連雲端失敗時，把錯誤訊息直接寫在「基地一覽」空白框裡（手機看得到，方便截圖診斷）
+function showSbError(e){
+  var msg = (e&&e.message)?e.message:String(e);
+  var box = g('empMsg');
+  if(box){
+    box.style.display='block';
+    box.innerHTML = '<div style="color:#c0392b;font-weight:bold;margin-bottom:6px">⚠ 無法連到雲端資料庫</div>'
+      + '<div style="font-size:12px;color:#c0392b;word-break:break-all;margin-bottom:10px">'+escapeHtml(msg)+'</div>'
+      + '<button class="bs bp" style="font-size:12px;padding:6px 14px" onclick="loadFromSupabase()">↻ 重新連線</button>'
+      + '<div style="font-size:11px;color:#888;margin-top:10px">（請把這整段紅字截圖給工程師）</div>';
+  }
+  showToast('雲端連線失敗');
+}
+
+// 背景預載某個基地的地圖（失敗也不會中斷清單顯示）
+function prefetchMaps(s){
+  if(!s||s.mapsLoaded)return;
+  loadMapsFromStorage(s.id).then(function(loaded){
+    s.maps = loaded||[];
+    s.mapsLoaded = true;
+    // 若這個基地正好是目前開啟中的，順手刷新它的地圖顯示
+    if(curId===s.id){ maps=(s.maps||[]).map(function(m){return{d:m.d,n:m.n}}); renderMapList(); checkReady(); }
+  }).catch(function(){ s.mapsLoaded=true; });
+}
+
+async function loadMapsFromStorage(siteId){
+  try{
+    // List files in the siteId folder
+    var resp = await fetch(SB_URL+'/storage/v1/object/list/maps', {
+      method:'POST',
+      headers:SB_HEADERS,
+      body:JSON.stringify({prefix: siteId+'/', limit:50, offset:0})
+    });
+    if(!resp.ok) return [];
+    var files = await resp.json();
+    if(!files||!files.length) return [];
+    // Filter out folders
+    var imageFiles = files.filter(function(f){ return f.name && !f.name.endsWith('/') && f.id; });
+    if(!imageFiles.length) return [];
+    var maps = await Promise.all(imageFiles.map(async function(f){
+      var imgUrl = SB_URL+'/storage/v1/object/public/maps/'+siteId+'/'+encodeURIComponent(f.name);
+      var imgResp = await fetch(imgUrl);
+      if(!imgResp.ok) return null;
+      var blob = await imgResp.blob();
+      return new Promise(function(res){
+        var reader = new FileReader();
+        reader.onload = function(e){res({d:e.target.result, n:f.name, sn:f.name})};
+        reader.readAsDataURL(blob);
+      });
+    }));
+    return maps.filter(Boolean);
+  }catch(e){console.warn('loadMaps error:',e);return []}
+}
+
+async function saveToDrive(){
+  // Save to localStorage first
+  localStorage.setItem('kaifa', JSON.stringify({sites:sites,trash:trash}));
+  // Save to Supabase
+  var s = sites.find(function(x){return x.id===curId});
+  if(!s){showToast('✓ 已儲存至本機');return;}
+  try{
+    // Try PATCH first (update existing)
+    var patchResp = await fetch(SB_URL+'/rest/v1/sites?id=eq.'+s.id, {
+      method:'PATCH',
+      headers:Object.assign({},SB_HEADERS,{'Prefer':'return=minimal'}),
+      body:JSON.stringify({excel_rows:s.rows||[], edits:s.edits||[], name:s.name})
+    });
+    if(patchResp.status===404||patchResp.status===400){
+      // Not found, create new
+      await fetch(SB_URL+'/rest/v1/sites', {
+        method:'POST',
+        headers:Object.assign({},SB_HEADERS,{'Prefer':'return=minimal'}),
+        body:JSON.stringify({id:s.id,name:s.name,created_at:s.date,excel_rows:s.rows||[],edits:s.edits||[]})
+      });
+    }
+    setSbStatus(true);
+    showToast('✓ 已儲存至雲端');
+  }catch(e){
+    console.warn('Supabase save error:',e);
+    setSbStatus(false);
+    showToast('✓ 已儲存至本機（雲端失敗）');
+  }
+}
+
+async function uploadMapToStorage(siteId, fileName, dataURL){
+  try{
+    // Sanitize filename: remove special chars, replace spaces with underscore
+    var ext = fileName.split('.').pop().toLowerCase()||'jpg';
+    var safeName = Date.now()+'_'+Math.random().toString(36).slice(2)+'.'+ext;
+    // Convert dataURL to blob
+    var arr = dataURL.split(','), mime = arr[0].match(/:(.*?);/)[1];
+    var bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n);
+    while(n--) u8arr[n] = bstr.charCodeAt(n);
+    var blob = new Blob([u8arr], {type:mime});
+    var resp = await fetch(SB_URL+'/storage/v1/object/maps/'+siteId+'/'+safeName, {
+      method:'POST',
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':mime,'x-upsert':'true'},
+      body:blob
+    });
+    if(resp.ok) return safeName;
+    return null;
+  }catch(e){console.warn('upload error:',e);return null}
+}
+
+async function deleteMapFromStorage(siteId, fileName){
+  try{
+    await fetch(SB_URL+'/storage/v1/object/maps/'+siteId+'/'+fileName, {
+      method:'DELETE',
+      headers:SB_HEADERS
+    });
+  }catch(e){}
+}
+
+async function createSiteInSupabase(site){
+  try{
+    await sbFetch('sites','POST',{
+      id:site.id, name:site.name, created_at:site.date, excel_rows:[], edits:[], owner:site.owner||'admin'
+    });
+    setSbStatus(true);
+  }catch(e){console.warn('Create site error:',e);setSbStatus(false)}
+}
+
+async function deleteSiteFromSupabase(id){
+  try{
+    await fetch(SB_URL+'/rest/v1/sites?id=eq.'+id,{method:'DELETE',headers:SB_HEADERS});
+  }catch(e){}
+}
+
+// Fallback accounts for when Supabase is unavailable
+var LOCAL_AC=[
+  {id:'super_1',username:'khitshu',password:'khitshu',name:'總管理員',role:'super'},
+  {id:'admin_1',username:'admin',password:'admin123',name:'管理員',role:'admin'}
+];
+
+function handleLogin(){
+  var u=g('inp-u').value.trim(),p=g('inp-pw').value;
+  if(!u||!p){g('lerr').textContent='請輸入帳號密碼';return}
+  
+  // Try local accounts first (instant)
+  var localUser=null;
+  for(var i=0;i<LOCAL_AC.length;i++){
+    if(LOCAL_AC[i].username===u&&LOCAL_AC[i].password===p){localUser=LOCAL_AC[i];break}
+  }
+  
+  if(localUser){
+    afterLogin(localUser);
+    // Also verify with Supabase in background to get latest password
+    verifyWithSupabase(u,p);
+  } else {
+    // Try Supabase
+    g('lerr').textContent='驗證中...';
+    verifyWithSupabase(u,p,true);
+  }
+}
+
+function verifyWithSupabase(u,p,required){
+  fetch(SB_URL+'/rest/v1/admins?username=eq.'+encodeURIComponent(u)+'&select=*',{
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
+  }).then(function(resp){return resp.json()}).then(function(data){
+    if(data&&data.length){
+      if(data[0].password===p){
+        afterLogin(data[0]);
+      } else if(required){
+        g('lerr').textContent='帳號或密碼錯誤';
+      }
+    } else if(required){
+      g('lerr').textContent='帳號或密碼錯誤';
+    }
+  }).catch(function(e){
+    if(required) g('lerr').textContent='帳號或密碼錯誤';
+  });
+}
+
+function afterLogin(user){
+  me=user;
+  g('navun').textContent=me.name;
+  g('lerr').textContent='';
+  g('pg-login').style.display='none';
+  g('pg-main').style.display='block';
+  if(me.role==='super'){
+    g('superMenu').style.display='';
+  } else {
+    g('superMenu').style.display='none';
+  }
+  try{var d=localStorage.getItem('kaifa');if(d){var p2=JSON.parse(d);sites=p2.sites||[];trash=p2.trash||[];}renderSites();renderTrash();}catch(e){}
+  // Load admins list for name display
+  fetch(SB_URL+'/rest/v1/admins?select=id,username,name',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}})
+    .then(function(r){return r.json()}).then(function(data){window._adminsList=data;renderSites();}).catch(function(){});
+  loadFromSupabase();
+}
+
+function logout(){
+  me=null;
+  g('pg-main').style.display='none';
+  g('pg-login').style.display='flex';
+  g('inp-u').value='';g('inp-pw').value='';g('lerr').textContent='';
+  g('btnFront').style.display='none';
+  goAdmin();
+}
+
+function goAdmin(){
+  g('btnAdmin').className='nav on';
+  if(g('btnFront')) g('btnFront').className='nav';
+  if(g('superMenu')) g('superMenu').className='nav';
+  g('adminWrap').style.display='block';
+  g('frontWrap').style.display='none';
+  g('editWrap').style.display='none';
+  if(g('superWrap')) g('superWrap').style.display='none';
+  if(g('trashWrap')) g('trashWrap').style.display='none';
+}
+function goFront(){
+  g('btnFront').className='nav on';
+  g('btnAdmin').className='nav';
+  if(g('superMenu')) g('superMenu').className='nav';
+  g('frontWrap').style.display='block';
+  g('adminWrap').style.display='none';
+  g('editWrap').style.display='none';
+  if(g('superWrap')) g('superWrap').style.display='none';
+  if(g('trashWrap')) g('trashWrap').style.display='none';
+}
+function goSuper(){
+  g('superMenu').className='nav on';
+  g('btnAdmin').className='nav';
+  g('btnFront').className='nav';
+  g('superWrap').style.display='block';
+  g('adminWrap').style.display='none';
+  g('frontWrap').style.display='none';
+  g('editWrap').style.display='none';
+  if(g('trashWrap')) g('trashWrap').style.display='none';
+  loadAdmins();
+}
+function goTrash(){
+  g('btnAdmin').className='nav';
+  if(g('btnFront')) g('btnFront').className='nav';
+  if(g('superMenu')) g('superMenu').className='nav';
+  g('adminWrap').style.display='none';
+  g('frontWrap').style.display='none';
+  g('editWrap').style.display='none';
+  if(g('superWrap')) g('superWrap').style.display='none';
+  g('trashWrap').style.display='block';
+  renderTrash();
+}
+
+function saveData(){saveToDrive()}
+function saveSite(){
+  var s=sites.find(function(x){return x.id===curId});if(!s)return;
+  s.rows=exRows;s.edits=edits;s.maps=maps.map(function(m){return{d:m.d,n:m.n}});
+  saveData();
+}
+
+function renderSites(){
+  var isSuper = me && me.role==='super';
+  var filtered = isSuper ? sites : sites.filter(function(s){return !s.owner||s.owner===me.username});
+  if(!filtered.length){g('empMsg').innerHTML='尚無基地，請點「＋ 新增基地」';g('empMsg').style.display='block';g('stbl').style.display='none';return}
+  g('empMsg').style.display='none';g('stbl').style.display='';
+  var thead = g('stbl').querySelector('thead tr');
+  thead.innerHTML = '<th style="width:40px">#</th><th>基地名稱</th>'+(isSuper?'<th style="width:90px">管理員</th>':'')+'<th style="width:110px">建檔日期</th><th>狀態</th><th style="width:150px">操作</th>';
+  g('stbody').innerHTML=filtered.map(function(s,i){
+    var tag=s.rows&&s.rows.length?'<span class="tag">'+s.rows.length+' 筆</span>':'<span class="tag e">尚無資料</span>';
+    var ownerAdmin=window._adminsList&&window._adminsList.find(function(a){return a.username===s.owner});
+    var ownerDisplay=s.owner?(s.owner+(ownerAdmin?'/'+ownerAdmin.name:'')):'—';
+    var ownerCol=isSuper?'<td style="color:#888;font-size:12px">'+ownerDisplay+'</td>':'';
+    return '<tr onclick="openSite(\''+s.id+'\')"><td style="color:#aaa;font-size:11px">'+(i+1)+'</td><td><b>'+s.name+'</b></td>'+ownerCol+'<td style="color:#888;font-size:12px">'+s.date+'</td><td>'+tag+'</td><td onclick="event.stopPropagation()" style="white-space:nowrap"><button class="bs bg" style="font-size:11px;padding:4px 10px;margin-right:4px" onclick="duplicateSite(\''+s.id+'\')">建立複本</button><button class="bs bg" style="font-size:11px;padding:4px 10px" onclick="delSite(\''+s.id+'\')">刪除</button></td></tr>';
+  }).join('');
+}
+
+function openM(){g('sninput').value='';g('merr').textContent='';g('mv').style.display='flex';setTimeout(function(){g('sninput').focus()},100)}
+function closeM(){g('mv').style.display='none'}
+g('mv').onclick=function(e){if(e.target===this)closeM()};
+
+function createSite(){
+  var n=g('sninput').value.trim();
+  if(!n){g('merr').textContent='請輸入基地名稱';return}
+  if(sites.find(function(s){return s.name===n})){g('merr').textContent='名稱已存在';return}
+  var d=new Date();
+  var newSite = {id:'s'+Date.now(),name:n,date:d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(),rows:[],edits:[],maps:[],owner:me?me.username:'admin'};
+  sites.push(newSite);
+  createSiteInSupabase(newSite);
+  localStorage.setItem('kaifa',JSON.stringify({sites:sites,trash:trash}));
+  closeM();renderSites();
+}
+function delSite(id){
+  if(!confirm('確定刪除此基地？\n\n刪除後會移到「🗑 垃圾桶」，可隨時還原。'))return;
+  var idx=sites.findIndex(function(s){return s.id===id});if(idx<0)return;
+  var s=sites[idx];s.deleted=true;
+  sites.splice(idx,1);trash.push(s);
+  localStorage.setItem('kaifa',JSON.stringify({sites:sites,trash:trash}));
+  renderSites();renderTrash();
+  fetch(SB_URL+'/rest/v1/sites?id=eq.'+id,{method:'PATCH',headers:Object.assign({},SB_HEADERS,{'Prefer':'return=minimal'}),body:JSON.stringify({deleted:true})})
+    .then(function(r){setSbStatus(r.ok)}).catch(function(){setSbStatus(false)});
+  showToast('✓ 已移到垃圾桶');
+}
+function restoreSite(id){
+  var idx=trash.findIndex(function(s){return s.id===id});if(idx<0)return;
+  var s=trash[idx];s.deleted=false;
+  trash.splice(idx,1);sites.push(s);
+  localStorage.setItem('kaifa',JSON.stringify({sites:sites,trash:trash}));
+  renderSites();renderTrash();
+  fetch(SB_URL+'/rest/v1/sites?id=eq.'+id,{method:'PATCH',headers:Object.assign({},SB_HEADERS,{'Prefer':'return=minimal'}),body:JSON.stringify({deleted:false})})
+    .then(function(r){if(r.ok){setSbStatus(true);loadFromSupabase();}else setSbStatus(false)}).catch(function(){setSbStatus(false)});
+  showToast('✓ 已還原基地');
+}
+function purgeSite(id){
+  if(!confirm('永久刪除後將無法復原，確定要刪除嗎？'))return;
+  trash=trash.filter(function(s){return s.id!==id});
+  localStorage.setItem('kaifa',JSON.stringify({sites:sites,trash:trash}));
+  renderTrash();
+  deleteSiteFromSupabase(id);
+  showToast('✓ 已永久刪除');
+}
+function renderTrash(){
+  if(!g('trashTbody'))return;
+  var isSuper=me&&me.role==='super';
+  var filtered=isSuper?trash:trash.filter(function(s){return !s.owner||s.owner===(me&&me.username)});
+  if(!filtered.length){g('trashEmp').style.display='block';g('trashTbl').style.display='none';return}
+  g('trashEmp').style.display='none';g('trashTbl').style.display='';
+  g('trashTbody').innerHTML=filtered.map(function(s,i){
+    var tag=s.rows&&s.rows.length?'<span class="tag">'+s.rows.length+' 筆</span>':'<span class="tag e">尚無資料</span>';
+    return '<tr><td style="color:#aaa;font-size:11px">'+(i+1)+'</td><td><b>'+s.name+'</b></td><td style="color:#888;font-size:12px">'+s.date+'</td><td>'+tag+'</td><td style="white-space:nowrap"><button class="bs bp" style="font-size:11px;padding:4px 10px;margin-right:4px" onclick="restoreSite(\''+s.id+'\')">還原</button><button class="bs bg" style="font-size:11px;padding:4px 10px" onclick="purgeSite(\''+s.id+'\')">永久刪除</button></td></tr>';
+  }).join('');
+}
+async function duplicateSite(id){
+  var s=sites.find(function(x){return x.id===id});if(!s)return;
+  if(!confirm('要建立「'+s.name+'」的複本嗎？\n\n會完整複製謄本資料、已填寫的開發紀錄與基地圖。\n複本與原本各自獨立，互不影響。'))return;
+  // 取一個不重複的名稱
+  var copyName=s.name+' (複本)',n=2;
+  while(sites.find(function(x){return x.name===copyName})){copyName=s.name+' (複本'+n+')';n++}
+  var d=new Date();
+  var newSite={
+    id:'s'+Date.now(),
+    name:copyName,
+    date:d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(),
+    rows:JSON.parse(JSON.stringify(s.rows||[])),
+    edits:JSON.parse(JSON.stringify(s.edits||[])),
+    maps:(s.maps||[]).map(function(m){return{d:m.d,n:m.n}}),
+    owner:me?me.username:'admin'
+  };
+  sites.push(newSite);
+  localStorage.setItem('kaifa',JSON.stringify({sites:sites,trash:trash}));
+  renderSites();
+  showToast('複製中…');
+  // 寫入雲端（含謄本與紀錄）
+  try{
+    await fetch(SB_URL+'/rest/v1/sites',{
+      method:'POST',
+      headers:Object.assign({},SB_HEADERS,{'Prefer':'return=minimal'}),
+      body:JSON.stringify({id:newSite.id,name:newSite.name,created_at:newSite.date,excel_rows:newSite.rows,edits:newSite.edits,owner:newSite.owner})
+    });
+    setSbStatus(true);
+  }catch(e){setSbStatus(false)}
+  // 基地圖另存到複本自己的 storage 資料夾
+  for(var i=0;i<newSite.maps.length;i++){
+    try{
+      var sn=await uploadMapToStorage(newSite.id,newSite.maps[i].n||('map'+(i+1)+'.jpg'),newSite.maps[i].d);
+      if(sn)newSite.maps[i].sn=sn;
+    }catch(e){}
+  }
+  localStorage.setItem('kaifa',JSON.stringify({sites:sites,trash:trash}));
+  showToast('✓ 已建立複本：'+copyName);
+}
+function openSite(id){
+  var s=sites.find(function(x){return x.id===id});if(!s)return;
+  curId=id;exRows=s.rows||[];edits=s.edits||[];maps=(s.maps||[]).map(function(m){return{d:m.d,n:m.n}});
+  if(exRows.length&&edits.length!==exRows.length){while(edits.length<exRows.length)edits.push(blankEd())}
+  g('fsname').textContent=s.name;
+  g('exzone').style.display=exRows.length?'none':'';
+  if(exRows.length){g('exok').classList.add('show');g('exname').textContent=s.name+'　共 '+exRows.length+' 筆';renderPrev();renderRoster()}
+  else{g('exok').classList.remove('show');g('psec').style.display='none';g('rl').style.display='';g('rr').style.display='none'}
+  renderMapList();checkReady();
+  g('btnFront').style.display='';
+  goFront();
+  // 若地圖還沒被背景預載（例如手機剛開啟），這裡補載一次再刷新顯示。
+  if(!s.mapsLoaded){
+    loadMapsFromStorage(s.id).then(function(loaded){
+      s.maps=loaded||[]; s.mapsLoaded=true;
+      if(curId===id){ maps=(s.maps||[]).map(function(m){return{d:m.d,n:m.n}}); renderMapList(); checkReady(); }
+    }).catch(function(){ s.mapsLoaded=true; });
+  }
+}
+function blankEd(){return{
+  oNo:'',oArea:'',oPing:'',oShare:'',oOwner:'',oReg:'',oDoor:'',
+  bA:'',mA:'',sA:'',shA:'',id:'',re:'',rd:'',m1:'',m2:'',
+  pw:'',nt:'',np:'',nd:'',ne:'',nrp:'',nrr:'',fA:false,fB:false,co:'',ct:'',
+  rel:'',keyman:'',contact:'',line:'',visitTime:'',liaison:'',done:'',lastMod:''
+}}
+// display helpers: override (manual edit) wins, else the Excel 謄本 value
+function dOwner(row,ed){return (ed&&ed.oOwner)||row.owner||''}
+function dDoor(row,ed){return (ed&&ed.oDoor)||row.door||''}
+function dNo(row,ed){return (ed&&ed.oNo)||row.no||''}
+function dReg(row,ed){return (ed&&ed.oReg)||row.reg||''}
+function dArea(row,ed){return (ed&&ed.oArea)||(row.area?row.area+' ㎡':'')}
+function dPing(row,ed){return (ed&&ed.oPing)||(row.ping?parseFloat(row.ping).toFixed(2)+' 坪':'')}
+function dShare(row,ed){return (ed&&ed.oShare)||(row.share?(parseFloat(row.share)||0).toFixed(2)+' 坪':'')}
+function nowStamp(){var d=new Date();function p(n){return(n<10?'0':'')+n}return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+
+// signature used to match an existing record to a row in the re-uploaded Excel
+function rowSig(r){return [String(r.owner||'').trim(),String(r.no||'').trim(),String(r.door||'').trim()].join('|')}
+function hasContent(ed){return ed&&Object.keys(ed).some(function(k){return k!=='lastMod'&&ed[k]&&ed[k]!==false})}
+
+function handleEx(f){
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    try{
+      var wb=XLSX.read(ev.target.result,{type:'array'});
+      var sn=wb.SheetNames.indexOf('土地建物清冊')>=0?'土地建物清冊':wb.SheetNames[0];
+      var newRows=parseSh(wb.Sheets[sn]);
+
+      var firstTime = !exRows.length;
+      if(firstTime){
+        // 第一次上傳：直接建立空白記錄
+        exRows=newRows;
+        edits=newRows.map(function(){return blankEd()});
+      } else {
+        // 重新上傳：智慧合併，絕不洗掉已完成的記錄
+        if(!confirm('偵測到此基地已有資料。\n\n重新上傳將以「所有權人＋地號＋門牌」比對：\n• 相同者 → 只更新謄本欄位，保留你填的記錄\n• 新出現者 → 新增一筆\n• 新檔中找不到的舊資料 → 保留在最後（不刪除）\n\n要繼續嗎？'))return;
+        var oldPairs=exRows.map(function(rr,i){return{row:rr,ed:edits[i]||blankEd(),sig:rowSig(rr),used:false}});
+        var mergedRows=[],mergedEds=[],nUpd=0,nNew=0;
+        newRows.forEach(function(nr){
+          var sig=rowSig(nr);
+          var hit=null;
+          for(var k=0;k<oldPairs.length;k++){if(!oldPairs[k].used&&oldPairs[k].sig===sig){hit=oldPairs[k];break}}
+          mergedRows.push(nr);
+          if(hit){hit.used=true;mergedEds.push(hit.ed);nUpd++;}
+          else{mergedEds.push(blankEd());nNew++;}
+        });
+        // 新檔中缺少、但舊檔有填過內容的，保留在最後
+        var kept=0;
+        oldPairs.forEach(function(p){
+          if(!p.used&&hasContent(p.ed)){mergedRows.push(p.row);mergedEds.push(p.ed);kept++;}
+        });
+        exRows=mergedRows;edits=mergedEds;
+        var msg='合併完成：更新 '+nUpd+' 筆、新增 '+nNew+' 筆';
+        if(kept)msg+='、保留 '+kept+' 筆（新檔缺少，已移至最後）';
+        alert(msg);
+      }
+
+      g('exzone').style.display='none';g('exok').classList.add('show');
+      g('exname').textContent=f.name+'　共 '+exRows.length+' 筆';
+      renderPrev();renderRoster();checkReady();saveSite();
+    }catch(e){alert('Excel 解析失敗：'+e.message)}
+  };
+  r.readAsArrayBuffer(f);
+}
+function downloadExcel(){
+  if(!exRows.length){showToast('尚無資料可下載');return}
+  var headers=['土地地號','土地面積','轉換坪','土地持分','所有權人','謄本地址','建物門牌','身分證字號','取得原因','原因發生日','主建物面積','附屬建物面積','建物權狀面積','一順抵押設定金額','二順抵押設定金額','拜訪情形'];
+  var keys=['no','area','ping','share','owner','reg','door','idNo','reason','reasonDate','mainArea','subArea','bldgArea','m1amt','m2amt','visit'];
+  var aoa=[headers];
+  exRows.forEach(function(r){aoa.push(keys.map(function(k){return r[k]!=null?r[k]:''}))});
+  var ws=XLSX.utils.aoa_to_sheet(aoa);
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'土地建物清冊');
+  var s=sites.find(function(x){return x.id===curId});
+  var stamp=new Date().toISOString().slice(0,10).replace(/-/g,'');
+  XLSX.writeFile(wb,(s?s.name:'清冊')+'_'+exRows.length+'筆_'+stamp+'.xlsx');
+  showToast('✓ 已下載 Excel');
+}
+function parseSh(ws){
+  var range=XLSX.utils.decode_range(ws['!ref']||'A1:Z200'),grid=[];
+  for(var r=range.s.r;r<=range.e.r;r++){grid[r]=[];for(var c=range.s.c;c<=range.e.c;c++){var cell=ws[XLSX.utils.encode_cell({r:r,c:c})];grid[r][c]=cell?cell.v:null}}
+  // Fill merged cells
+  var merges=ws['!merges']||[];
+  for(var i=0;i<merges.length;i++){var m=merges[i],tv=grid[m.s.r][m.s.c];for(var r=m.s.r;r<=m.e.r;r++)for(var c=m.s.c;c<=m.e.c;c++)grid[r][c]=tv}
+  // Find header row
+  var hdrRow=-1,colMap={};
+  for(var r=0;r<=Math.min(5,range.e.r);r++){
+    for(var c=0;c<=range.e.c;c++){
+      var v=String(grid[r][c]||'').trim();
+      if(v==='土地地號'||v==='地號'){hdrRow=r;break}
+    }
+    if(hdrRow>=0)break;
+  }
+  if(hdrRow<0)hdrRow=0;
+  // Map column names to indices
+  for(var c=0;c<=range.e.c;c++){
+    var v=String(grid[hdrRow][c]||'').trim();
+    if(v)colMap[v]=c;
+  }
+  // Helper to get col index by multiple possible names
+  function ci(names){for(var i=0;i<names.length;i++)if(colMap[names[i]]!==undefined)return colMap[names[i]];return -1}
+  var cNo=ci(['土地地號','地號']);
+  var cArea=ci(['土地面積']);
+  var cPing=ci(['轉換坪']);
+  var cShare=ci(['土地持份','土地持分(坪)','土地持分\n(坪)','持分坪','土地持份']);
+  var cOwner=ci(['所有權人','姓名']);
+  var cReg=ci(['謄本地址','戶籍地址']);
+  var cDoor=ci(['建物門牌','門牌','地址']);
+  var cVisit=ci(['拜訪情形','連絡情形','備註']);
+  var cId=ci(['身分證字號','身分證','身份證字號']);
+  var cReason=ci(['取得原因']);
+  var cReasonDate=ci(['原因發生日']);
+  var cMain=ci(['主建物面積']);
+  var cSub=ci(['附屬建物面積']);
+  var cBldg=ci(['建物權狀面積']);
+  var cM1amt=ci(['一順抵押設定金額','他項權利設定金額']);
+  var cM2amt=ci(['二順抵押設定金額']);
+  var ds=hdrRow+1;
+  while(ds<=range.e.r&&(
+    (cOwner<0||!grid[ds][cOwner])&&(cDoor<0||!grid[ds][cDoor])
+  ))ds++;
+  var rows=[];
+  for(var r=ds;r<=range.e.r;r++){
+    var ow=cOwner>=0?String(grid[r][cOwner]||'').trim():'';
+    var doo=cDoor>=0?String(grid[r][cDoor]||'').trim():'';
+    if(!ow&&!doo)continue;
+    if(ow==='所有權人')continue;
+    function gv(ci2){return ci2>=0&&grid[r][ci2]!=null?String(grid[r][ci2]).trim():''}
+    function gn(ci2){if(ci2<0||grid[r][ci2]==null)return'';var v=grid[r][ci2];return typeof v==='number'?v.toFixed(4):String(v).trim()}
+    var no=gv(cNo),area=gv(cArea),ping=gv(cPing),share=gn(cShare),reg=gv(cReg),visit=gv(cVisit);
+    var idNo=gv(cId),reason=gv(cReason),reasonDate=gv(cReasonDate);
+    var mainArea=gv(cMain),subArea=gv(cSub),bldgArea=gv(cBldg);
+    if(String(no).indexOf('總計')>=0)continue;
+    // Clean ping: remove '坪' suffix for numeric use, keep display string
+    var pingDisp=ping;
+    var m1amt=fmtMoney(gv(cM1amt)),m2amt=fmtMoney(gv(cM2amt));
+    rows.push({no:no,area:area,ping:pingDisp,share:share,owner:ow,reg:reg,door:doo,visit:visit,
+      idNo:idNo,reason:reason,reasonDate:reasonDate,mainArea:mainArea,subArea:subArea,bldgArea:bldgArea,
+      m1amt:m1amt,m2amt:m2amt});
+  }
+  return rows;
+}
+function renderPrev(){
+  var cols=['所有權人','建物門牌','謄本地址','地號','持分(坪)'],keys=['owner','door','reg','no','share'];
+  g('ptbl').querySelector('thead').innerHTML='<tr>'+cols.map(function(c){return'<th>'+c+'</th>'}).join('')+'</tr>';
+  g('ptbl').querySelector('tbody').innerHTML=exRows.slice(0,10).map(function(r){return'<tr>'+keys.map(function(k){return'<td>'+(r[k]||'—')+'</td>'}).join('')+'</tr>'}).join('');
+  g('rc').textContent=exRows.length;g('psec').style.display='block';
+}
+function loadMaps(files){
+  Array.from(files).forEach(function(f){
+    var r=new FileReader();
+    r.onload=function(ev){
+      var dataURL=ev.target.result;
+      var mapObj={d:dataURL,n:f.name};
+      maps.push(mapObj);
+      renderMapList();
+      if(curId){
+        uploadMapToStorage(curId,f.name,dataURL).then(function(safeName){
+          if(safeName) mapObj.sn=safeName; // store safe name for deletion
+          saveSite();
+        });
+      } else {
+        saveSite();
+      }
+    };
+    r.readAsDataURL(f);
+  });
+}
+function renderMapList(){
+  var tb=g('maptb'),ml=g('maplist'),me=g('mapemp');
+  if(!maps.length){ml.innerHTML='';me.style.display='';tb.style.display='none';return}
+  me.style.display='none';tb.style.display='flex';
+  g('mapcnt').textContent='已上傳 '+maps.length+' 張';
+  ml.innerHTML=maps.map(function(m,i){return'<div class="mi"><img src="'+m.d+'"><button class="mr2" onclick="removeMap('+i+')">✕</button><div style="padding:3px 10px 6px;font-size:10px;color:#999">'+m.n+'</div></div>'}).join('');
+  var mb=g('mapbd');if(mb)mb.innerHTML=mapBoxHTML();
+}
+function removeMap(i){
+  var m=maps[i];
+  if(m&&curId) deleteMapFromStorage(curId,m.sn||m.n);
+  maps.splice(i,1);renderMapList();saveSite();
+}
+function renderRoster(){
+  g('rl').style.display='none';g('rr').style.display='';
+  g('rb').innerHTML=exRows.map(function(r,i){
+    var ed=edits[i];
+    var he=hasContent(ed);
+    var lm=ed&&ed.lastMod?ed.lastMod:'';
+    return'<tr onclick="openEdit('+i+')"><td style="color:#aaa;font-size:11px">'+(i+1)+'</td><td>'+dOwner(r,ed)+(he?'<span class="he"></span>':'')+'</td><td>'+dDoor(r,ed)+'</td><td style="color:#888;font-size:11px">'+lm+'</td></tr>';
+  }).join('');
+}
+function openEdit(i){
+  curIdx=i;
+  var ed=edits[i]||(edits[i]=blankEd());
+  g('epi').textContent=(i+1)+' / '+exRows.length+'　'+dOwner(exRows[i],ed)+'　'+dDoor(exRows[i],ed);
+  renderForm(exRows[i],ed,i,exRows.length);
+  g('frontWrap').style.display='none';g('editWrap').style.display='block';
+  window.scrollTo(0,0);
+}
+function backToRoster(){g('editWrap').style.display='none';g('frontWrap').style.display='block';window.scrollTo(0,0)}
+function renderForm(row,ed,i,tot){
+  g('fp').innerHTML=
+    '<div style="font-size:20px;font-weight:bold;text-align:right;margin-bottom:3px">開發記錄表</div>'+
+    '<hr style="border:none;border-top:1.5px solid #1a1a1a;margin-bottom:5px">'+
+    '<div style="display:flex;justify-content:space-between;font-size:10px;color:#aaa;margin-bottom:12px"><span>'+(ed.lastMod?'最後修改 '+ed.lastMod:'尚未修改')+(ed.done?'　｜　完成 '+ed.done:'')+'</span><span>'+(i+1)+' / '+tot+'</span></div>'+
+    '<div class="fr2">'+
+    '<div class="fb"><div class="fbt">★ 物件資訊</div>'+
+    ffe('土地地號',dNo(row,ed),'oNo')+ffe('土地面積',dArea(row,ed),'oArea')+ffe('轉 換 坪',dPing(row,ed),'oPing')+ffe('土地持分',dShare(row,ed),'oShare')+ffe('建物門牌',dDoor(row,ed),'oDoor')+
+    ffe('建物權狀面積',ed.bA||row.bldgArea||'','bA')+ffe('主建物面積',ed.mA||row.mainArea||'','mA')+ffe('附屬建物面積',ed.sA||row.subArea||'','sA')+ffe('共 有 面 積',ed.shA,'shA')+'</div>'+
+    '<div class="fb"><div class="fbt">★ 所有權人資訊</div>'+
+    ffe('所 有 權 人',dOwner(row,ed),'oOwner')+ffe('身 分 證 號',ed.id||row.idNo||'','id')+ffe('謄 本 地 址',dReg(row,ed),'oReg')+
+    ffe('取 得 原 因',ed.re||row.reason||'','re')+ffe('原因發生日',ed.rd||row.reasonDate||'','rd')+ffe('一順抵押金額',ed.m1||row.m1amt||'','m1')+ffe('二順抵押金額',ed.m2||row.m2amt||'','m2')+'</div></div>'+
+    '<div class="fr2">'+
+    '<div class="fb"><div class="fbt">★ 接觸與聯絡</div>'+
+    ffe('接觸者關係',ed.rel,'rel')+ffe('KEYMAN',ed.keyman,'keyman')+ffe('聯絡方式',ed.contact,'contact')+ffe('LINE',ed.line,'line')+'</div>'+
+    '<div class="fb"><div class="fbt">★ 對接與時程</div>'+
+    ffe('方便拜訪時間',ed.visitTime,'visitTime')+ffe('對接人員',ed.liaison,'liaison')+
+    '<div class="ff"><label>完成時間：</label><span class="fv" id="doneVal">'+(ed.done||'—')+'</span></div>'+
+    '<button class="bs '+(ed.done?'bg':'bp')+'" id="doneBtn" style="font-size:11px;padding:5px 12px;margin-top:5px" onclick="toggleDone()">'+(ed.done?'取消完成':'✓ 標記完成')+'</button>'+'</div></div>'+
+    '<div class="fr3">'+
+    '<div class="fb"><div class="sh">過　去</div><div class="sf"><label>誰住：</label><input data-k="pw" value="'+esc(ed.pw)+'"></div></div>'+
+    '<div class="fb"><div class="sh">現　況</div>'+
+    '<div class="cr"><input type="checkbox" data-k="nowS" '+(ed.nt==='自用'?'checked':'')+' ><span>自用</span></div>'+
+    '<div class="sf"><label>人口組成：</label><input data-k="np" value="'+esc(ed.np)+'"></div>'+
+    '<div class="sf"><label>住多久：</label><input data-k="nd" value="'+esc(ed.nd)+'"></div>'+
+    '<div class="cr"><input type="checkbox" data-k="nowE" '+(ed.nt==='空屋'?'checked':'')+' ><span>空屋</span></div>'+
+    '<div class="sf"><label>空多久：</label><input data-k="ne" value="'+esc(ed.ne)+'"></div>'+
+    '<div class="cr"><input type="checkbox" data-k="nowR" '+(ed.nt==='出租'?'checked':'')+' ><span>出租</span></div>'+
+    '<div class="sf"><label>人口組成：</label><input data-k="nrp" value="'+esc(ed.nrp)+'"></div>'+
+    '<div class="sf"><label>租期：</label><input data-k="nrr" value="'+esc(ed.nrr)+'"></div></div>'+
+    '<div class="fb"><div class="sh">未　來</div>'+
+    '<div class="cr"><input type="checkbox" data-k="fA" '+(ed.fA?'checked':'')+' ><span>5年內有計劃賣</span></div>'+
+    '<div class="cr"><input type="checkbox" data-k="fB" '+(ed.fB?'checked':'')+' ><span>沒計劃，想等都更</span></div></div></div>'+
+    '<div class="frb">'+
+    '<div class="fb" style="display:flex;flex-direction:column"><div class="fbt">都更配合條件</div>'+
+    '<textarea class="bta" data-k="co">'+esc(ed.co)+'</textarea>'+
+    '<div style="border-top:1px solid #eee;margin:5px -12px"></div>'+
+    '<div class="fbt" style="margin-top:5px">接觸者資訊</div>'+
+    '<textarea class="bta" data-k="ct">'+esc(ed.ct||row.visit)+'</textarea></div>'+
+    '<div class="fb" style="display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;min-height:160px" id="mapbd">'+mapBoxHTML()+'</div></div>'+
+    '<div style="display:flex;justify-content:space-between;margin-top:16px">'+
+    '<button class="bs bg" style="font-size:11px" onclick="openEdit('+(i-1)+')" '+(i===0?'disabled':'')+'>← 上一筆</button>'+
+    '<button class="bs bg" style="font-size:11px" onclick="backToRoster()">返回一覽</button>'+
+    '<button class="bs bg" style="font-size:11px" onclick="openEdit('+(i+1)+')" '+(i===tot-1?'disabled':'')+'>下一筆 →</button></div>';
+  g('fp').querySelectorAll('[data-k]').forEach(function(el){el.oninput=function(){saveField(el)};el.onchange=function(){saveField(el)}});
+}
+function ffs(lb,vl){return'<div class="ff"><label>'+lb+'：</label><span class="fv">'+(vl||'')+'</span></div>'}
+function ffe(lb,vl,key,type){return'<div class="ff"><label>'+lb+'：</label><input class="fv" type="'+(type||'text')+'" data-k="'+key+'" value="'+esc(vl||'')+'"></div>'}
+function mapBoxHTML(){if(!maps.length)return'<div style="color:#ccc;font-size:16px;font-weight:bold;line-height:2;text-align:center">基<br>地<br>圖</div>';return maps.map(function(m){return'<img src="'+m.d+'" style="max-width:100%;max-height:130px;object-fit:contain">'}).join('')}
+function saveField(el){
+  var k=el.dataset.k,ed=edits[curIdx];
+  if(el.type==='checkbox'){
+    if(k==='nowS')ed.nt=el.checked?'自用':(ed.nt==='自用'?'':ed.nt);
+    else if(k==='nowE')ed.nt=el.checked?'空屋':(ed.nt==='空屋'?'':ed.nt);
+    else if(k==='nowR')ed.nt=el.checked?'出租':(ed.nt==='出租'?'':ed.nt);
+    else ed[k]=el.checked;
+  }else{ed[k]=el.value}
+  ed.lastMod=nowStamp();
+  saveSite();showToast('✓ 已自動儲存');
+  var tr=g('rb').querySelectorAll('tr')[curIdx];
+  if(tr){
+    var he=hasContent(ed);
+    tr.cells[1].innerHTML=dOwner(exRows[curIdx],ed)+(he?'<span class="he"></span>':'');
+    if(tr.cells[2])tr.cells[2].textContent=dDoor(exRows[curIdx],ed);
+    if(tr.cells[3])tr.cells[3].textContent=ed.lastMod;
+  }
+}
+function toggleDone(){
+  var ed=edits[curIdx];if(!ed)return;
+  ed.done=ed.done?'':nowStamp();
+  ed.lastMod=nowStamp();
+  saveSite();showToast(ed.done?'✓ 已標記完成':'已取消完成');
+  var v=g('doneVal'),b=g('doneBtn');
+  if(v)v.textContent=ed.done||'—';
+  if(b){b.textContent=ed.done?'取消完成':'✓ 標記完成';b.className='bs '+(ed.done?'bg':'bp');}
+  var tr=g('rb').querySelectorAll('tr')[curIdx];
+  if(tr&&tr.cells[3])tr.cells[3].textContent=ed.lastMod;
+}
+function checkReady(){g('gbtn').disabled=exRows.length===0}
+function loadImg(src){return new Promise(function(res){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
+function startGen(){runPDF(false)}
+function dlPDF(){runPDF(true)}
+function runPDF(isUpd){
+  if(!exRows.length)return;
+  var pw=g(isUpd?'pw2':'pw1'),pf=g(isUpd?'pf2':'pf1'),pt=g(isUpd?'pt2':'pt1');
+  pw.classList.add('show');
+  var doc=new jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  var tot=exRows.length;
+  Promise.all(maps.map(function(m){return loadImg(m.d)})).then(function(imgs){
+    var i=0;
+    function next(){
+      if(i>0)doc.addPage();
+      drawPg(doc,exRows[i],edits[i]||blankEd(),i,tot,imgs).then(function(){
+        pf.style.width=Math.round(((i+1)/tot)*100)+'%';
+        pt.textContent='產出中 '+(i+1)+' / '+tot+' 頁...';
+        i++;
+        if(i<tot)setTimeout(next,0);
+        else{
+          var s=sites.find(function(x){return x.id===curId});
+          var stamp=new Date().toISOString().slice(0,10).replace(/-/g,'');
+          doc.save((s?s.name:'開發記錄表')+'_'+tot+'筆'+(isUpd?'_更新版':'')+'_'+stamp+'.pdf');
+          if(!isUpd)g('sm1').textContent='✅ 完成！共 '+tot+' 頁';
+          pt.textContent='完成！';
+        }
+      });
+    }
+    next();
+  });
+}
+function drawPg(doc,row,ed,idx,tot,imgs){
+  return new Promise(function(resolve){
+    var W=794,H=1123,cv=document.createElement('canvas');
+    cv.width=W;cv.height=H;
+    var ctx=cv.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+    var F='"Microsoft JhengHei",sans-serif';
+    function bx(x,y,w,h){ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h)}
+    function hl(x1,y,x2){ctx.strokeStyle='#ccc';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke()}
+    function lb(t,x,y){ctx.font='11px '+F;ctx.fillStyle='#777';ctx.textAlign='left';ctx.fillText(t,x,y)}
+    function vv(t,x,y,mw){ctx.font='bold 12px '+F;ctx.fillStyle='#1a1a1a';ctx.textAlign='left';if(!t||t==='nan'||t===''){if(mw)hl(x,y+4,x+mw);return}var s=String(t);if(mw)while(s.length>1&&ctx.measureText(s).width>mw)s=s.slice(0,-1);ctx.fillText(s,x,y)}
+    function sh(t,x,y,w){ctx.fillStyle='#f5f3ef';ctx.fillRect(x+1,y+1,w-2,24);ctx.font='bold 13px '+F;ctx.fillStyle='#1a1a1a';ctx.textAlign='center';ctx.fillText(t,x+w/2,y+16);hl(x,y+25,x+w)}
+    function ck(v,l,x,y){ctx.font='11px '+F;ctx.fillStyle='#333';ctx.textAlign='left';ctx.fillText((v?'☑':'□')+' '+l,x,y)}
+    var L=48,R=W-48,T=48;
+    ctx.font='bold 24px '+F;ctx.fillStyle='#1a1a1a';ctx.textAlign='right';ctx.fillText('開發記錄表',R,T+22);
+    ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(L,T+30);ctx.lineTo(R,T+30);ctx.stroke();
+    ctx.font='10px '+F;ctx.fillStyle='#aaa';ctx.textAlign='right';ctx.fillText((idx+1)+' / '+tot,R,T+46);
+    var s1Y=T+56,s1H=210,midX=Math.floor(W/2)-4;
+    bx(L,s1Y,midX-L-8,s1H);ctx.font='bold 12px '+F;ctx.fillStyle='#1a1a1a';ctx.textAlign='left';ctx.fillText('★ 物件資訊',L+14,s1Y+18);hl(L+14,s1Y+24,midX-14);
+    [['土地地號',dNo(row,ed)],['土地面積',dArea(row,ed)],['轉 換 坪',dPing(row,ed)],['土地持分',dShare(row,ed)],['建物門牌',dDoor(row,ed)],['建物權狀面積',ed.bA||row.bldgArea||''],['主建物面積',ed.mA||row.mainArea||''],['附屬建物面積',ed.sA||row.subArea||''],['共 有 面 積',ed.shA||'']].forEach(function(x,n){lb(x[0]+'：',L+14,s1Y+42+n*20);vv(x[1]||'',L+90,s1Y+42+n*20,midX-L-108)});
+    bx(midX+4,s1Y,R-midX-4,s1H);ctx.font='bold 12px '+F;ctx.fillStyle='#1a1a1a';ctx.textAlign='left';ctx.fillText('★ 所有權人資訊',midX+18,s1Y+18);hl(midX+18,s1Y+24,R-14);
+    [['所 有 權 人',dOwner(row,ed)],['身 分 證 號',ed.id||row.idNo||''],['謄 本 地 址',dReg(row,ed)],['取 得 原 因',ed.re||row.reason||''],['原 因 發 生 日',ed.rd||row.reasonDate||''],['一順抵押金額',ed.m1||row.m1amt||''],['二順抵押金額',ed.m2||row.m2amt||'']].forEach(function(x,n){lb(x[0]+'：',midX+18,s1Y+42+n*24);vv(x[1]||'',midX+100,s1Y+42+n*24,R-midX-116)});
+    var s2Y=s1Y+s1H+10,s2H=200,tw=Math.floor((R-L-16)/3),sX=[L,L+tw+8,L+(tw+8)*2];
+    [0,1,2].forEach(function(s){bx(sX[s],s2Y,tw,s2H);sh(['過　去','現　況','未　來'][s],sX[s],s2Y,tw)});
+    lb('誰住：',sX[0]+14,s2Y+48);vv(ed.pw||'',sX[0]+52,s2Y+48,tw-60);
+    var ns=ed.nt==='自用',ne=ed.nt==='空屋',nr=ed.nt==='出租';
+    ck(ns,'自用',sX[1]+14,s2Y+48);lb('　人口組成：',sX[1]+14,s2Y+66);vv(ed.np||'',sX[1]+80,s2Y+66,tw-88);lb('　住多久：',sX[1]+14,s2Y+84);vv(ed.nd||'',sX[1]+68,s2Y+84,tw-76);
+    ck(ne,'空屋',sX[1]+14,s2Y+108);lb('　空多久：',sX[1]+14,s2Y+126);vv(ed.ne||'',sX[1]+68,s2Y+126,tw-76);
+    ck(nr,'出租',sX[1]+14,s2Y+148);lb('　人口組成：',sX[1]+14,s2Y+166);vv(ed.nrp||'',sX[1]+80,s2Y+166,tw-88);lb('　租期：',sX[1]+14,s2Y+184);vv(ed.nrr||'',sX[1]+56,s2Y+184,tw-64);
+    ck(ed.fA,'5年內有計劃賣',sX[2]+14,s2Y+48);ck(ed.fB,'沒計劃，想等都更',sX[2]+14,s2Y+90);
+    var s3Y=s2Y+s2H+10,s3H=H-s3Y-48,mw=200,iw=R-L-mw-10;
+    var aH=Math.floor(s3H*0.30),bH=Math.floor(s3H*0.42);
+    var bY=s3Y+aH,cY=s3Y+aH+bH;
+    bx(L,s3Y,iw,s3H);
+    ctx.font='bold 12px '+F;ctx.fillStyle='#1a1a1a';ctx.textAlign='left';ctx.fillText('都更配合條件',L+14,s3Y+18);hl(L+14,s3Y+24,L+iw-14);
+    if(ed.co){ctx.font='11px '+F;ctx.fillStyle='#1a1a1a';wrapCJK(ctx,ed.co,L+14,s3Y+40,iw-28,18,bY-12)}
+    hl(L+14,bY,L+iw-14);
+    ctx.font='bold 12px '+F;ctx.fillStyle='#1a1a1a';ctx.textAlign='left';ctx.fillText('接觸與聯絡',L+14,bY+18);
+    var cw=Math.floor((iw-28)/2),x1=L+14,x2=L+14+cw+6;
+    function fld(lbl,val,x,y){lb(lbl+'：',x,y);vv(val||'',x+82,y,cw-90)}
+    var by0=bY+40,bs=22;
+    fld('接觸者關係',ed.rel,x1,by0);          fld('KEYMAN',ed.keyman,x2,by0);
+    fld('聯絡方式',ed.contact,x1,by0+bs);      fld('LINE',ed.line,x2,by0+bs);
+    fld('拜訪時間',ed.visitTime,x1,by0+2*bs);  fld('對接人員',ed.liaison,x2,by0+2*bs);
+    fld('完成時間',ed.done,x1,by0+3*bs);       fld('最後修改',ed.lastMod,x2,by0+3*bs);
+    hl(L+14,cY,L+iw-14);
+    ctx.font='bold 12px '+F;ctx.fillStyle='#1a1a1a';ctx.textAlign='left';ctx.fillText('接觸者資訊（備註）',L+14,cY+18);
+    var ct=ed.ct||(row.visit||'');if(ct){ctx.font='11px '+F;ctx.fillStyle='#1a1a1a';wrapCJK(ctx,ct,L+14,cY+38,iw-28,18,s3Y+s3H-10)}
+    bx(L+iw+10,s3Y,mw,s3H);
+    var valid=imgs.filter(function(x){return x});
+    if(valid.length){var px=L+iw+18,aw=mw-16,ah=s3H-16,ph=Math.floor(ah/valid.length);valid.forEach(function(img,mi){var sy3=s3Y+8+mi*ph,sh2=mi===valid.length-1?(s3H-8-mi*ph):ph-4,sc=Math.min(aw/img.width,sh2/img.height);ctx.drawImage(img,px+(aw-img.width*sc)/2,sy3+(sh2-img.height*sc)/2,img.width*sc,img.height*sc);if(mi<valid.length-1)hl(L+iw+14,sy3+ph-2,L+iw+10+mw-4)})}
+    else{ctx.font='bold 18px '+F;ctx.fillStyle='#ccc';ctx.textAlign='center';['基','地','圖'].forEach(function(c,i){ctx.fillText(c,L+iw+10+mw/2,s3Y+Math.floor(s3H*.35)+i*28)})}
+    doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);
+    resolve();
+  });
+}
+function wrapCJK(ctx,text,x,y,maxW,lh,maxY){var line='',cy=y;for(var i=0;i<text.length;i++){var ch=text[i],t=line+ch;if(ctx.measureText(t).width>maxW&&line){if(cy>maxY)break;ctx.fillText(line,x,cy);line=ch;cy+=lh}else line=t}if(line&&cy<=maxY)ctx.fillText(line,x,cy)}
+function esc(v){return(v||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function fmtMoney(v){
+  if(!v||v==='無'||v==='无') return v||'';
+  var n=parseFloat(String(v).replace(/,/g,''));
+  if(isNaN(n)) return v;
+  return n.toLocaleString('zh-TW');
+}
+// ── Admin Management ──
+async function loadAdmins(){
+  try{
+    var data = await sbFetch('admins?select=id,username,name,password,role,created_at&order=created_at.asc','GET');
+    if(!data) return;
+    g('adminsTbody').innerHTML = data.map(function(a,i){
+      var roleTag = a.role==='super'?'<span style="color:#c0392b;font-weight:bold">總管理員</span>':'<span style="color:#666">管理員</span>';
+      var editBtn = '<button class="bs bp" style="font-size:11px;padding:3px 8px;margin-right:4px" onclick="openEditAdminModal(\'' + a.id + '\',\'' + a.username + '\',\'' + a.name + '\')">編輯</button>';
+      var delBtn = a.role!=='super'?editBtn+'<button class="bs bg" style="font-size:11px;padding:3px 8px" onclick="deleteAdmin(\'' + a.id + '\')">刪除</button>':editBtn;
+      return '<tr><td style="color:#aaa;font-size:11px">'+(i+1)+'</td><td>'+a.username+'</td><td>'+a.name+'</td><td style="font-family:monospace;color:#555">'+a.password+'</td><td>'+roleTag+'</td><td onclick="event.stopPropagation()" style="white-space:nowrap">'+delBtn+'</td></tr>';
+    }).join('');
+  }catch(e){console.warn('Load admins error:',e)}
+}
+
+// Change password modal
+function openChangePwModal(){
+  g('changePwInput').value='';
+  g('changePwErr').textContent='';
+  g('changePwMv').style.display='flex';
+  setTimeout(function(){g('changePwInput').focus()},100);
+}
+function closeChangePwModal(){ g('changePwMv').style.display='none'; }
+g('changePwMv').onclick = function(e){ if(e.target===this) closeChangePwModal(); };
+
+function saveChangePw(){
+  var pw = g('changePwInput').value.trim();
+  if(!pw){ g('changePwErr').textContent='請輸入新密碼'; return; }
+  g('changePwErr').textContent='更新中...';
+  fetch(SB_URL+'/rest/v1/admins?id=eq.'+me.id, {
+    method:'PATCH',
+    headers:Object.assign({},SB_HEADERS,{'Prefer':'return=minimal'}),
+    body:JSON.stringify({password:pw})
+  }).then(function(resp){
+    if(resp.ok){
+      me.password=pw;
+      for(var i=0;i<LOCAL_AC.length;i++){
+        if(LOCAL_AC[i].id===me.id) LOCAL_AC[i].password=pw;
+      }
+      closeChangePwModal();
+      showToast('✓ 密碼已更新');
+    } else {
+      g('changePwErr').textContent='更新失敗，請稍後再試';
+    }
+  }).catch(function(){ g('changePwErr').textContent='更新失敗，請稍後再試'; });
+}
+
+var editAdminId = null;
+function openEditAdminModal(id, username, name){
+  editAdminId = id;
+  g('editAdminU').value = username;
+  g('editAdminN').value = name;
+  g('editAdminP').value = '';
+  g('editAdminErr').textContent = '';
+  g('editAdminMv').style.display = 'flex';
+  setTimeout(function(){ g('editAdminN').focus(); }, 100);
+}
+function closeEditAdminModal(){ g('editAdminMv').style.display = 'none'; }
+g('editAdminMv').onclick = function(e){ if(e.target===this) closeEditAdminModal(); };
+
+function saveEditAdmin(){
+  var n = g('editAdminN').value.trim();
+  var p = g('editAdminP').value.trim();
+  if(!n){ g('editAdminErr').textContent = '名稱不能空白'; return; }
+  var updateData = { name: n };
+  if(p) updateData.password = p;
+  fetch(SB_URL+'/rest/v1/admins?id=eq.'+editAdminId, {
+    method: 'PATCH',
+    headers: Object.assign({}, SB_HEADERS, {'Prefer':'return=minimal'}),
+    body: JSON.stringify(updateData)
+  }).then(function(resp){
+    if(resp.ok){
+      closeEditAdminModal();
+      loadAdmins();
+      showToast('✓ 已更新');
+      // Update LOCAL_AC if editing self
+      if(editAdminId === me.id){
+        me.name = n;
+        if(p) me.password = p;
+        g('navun').textContent = me.name;
+        for(var i=0;i<LOCAL_AC.length;i++){
+          if(LOCAL_AC[i].id===me.id){ LOCAL_AC[i].name=n; if(p) LOCAL_AC[i].password=p; }
+        }
+      }
+    } else {
+      g('editAdminErr').textContent = '儲存失敗';
+    }
+  }).catch(function(){ g('editAdminErr').textContent = '儲存失敗'; });
+}
+
+function openNewAdminModal(){
+  g('newAdminU').value='';g('newAdminP').value='';g('newAdminN').value='';g('newAdminErr').textContent='';
+  g('adminMv').style.display='flex';
+  setTimeout(function(){g('newAdminU').focus()},100);
+}
+function closeNewAdminModal(){g('adminMv').style.display='none'}
+
+async function createAdmin(){
+  var u=g('newAdminU').value.trim(),p=g('newAdminP').value.trim(),n=g('newAdminN').value.trim();
+  if(!u||!p||!n){g('newAdminErr').textContent='請填寫所有欄位';return}
+  try{
+    var existing = await sbFetch('admins?username=eq.'+encodeURIComponent(u)+'&select=id','GET');
+    if(existing&&existing.length){g('newAdminErr').textContent='此帳號已存在';return}
+    await sbFetch('admins','POST',{id:'admin_'+Date.now(),username:u,password:p,name:n,role:'admin'});
+    closeNewAdminModal();
+    loadAdmins();
+    showToast('✓ 已新增管理員');
+  }catch(e){g('newAdminErr').textContent='新增失敗：'+e.message}
+}
+
+async function deleteAdmin(id){
+  if(!confirm('確定刪除此管理員？'))return;
+  try{
+    await fetch(SB_URL+'/rest/v1/admins?id=eq.'+id,{method:'DELETE',headers:SB_HEADERS});
+    loadAdmins();
+    showToast('✓ 已刪除');
+  }catch(e){showToast('刪除失敗')}
+}
+
+function changeMyPassword(inputId, msgId){
+  var pw = g(inputId).value.trim();
+  if(!pw){ g(msgId).textContent='請輸入新密碼'; g(msgId).style.color='#c0392b'; return; }
+  g(msgId).textContent='更新中...'; g(msgId).style.color='#888';
+  fetch(SB_URL+'/rest/v1/admins?id=eq.'+me.id, {
+    method:'PATCH',
+    headers:Object.assign({},SB_HEADERS,{'Prefer':'return=minimal'}),
+    body:JSON.stringify({password:pw})
+  }).then(function(resp){
+    if(resp.ok){
+      me.password=pw;
+      // Update LOCAL_AC too
+      for(var i=0;i<LOCAL_AC.length;i++){
+        if(LOCAL_AC[i].id===me.id) LOCAL_AC[i].password=pw;
+      }
+      g(inputId).value='';
+      g(msgId).textContent='✓ 密碼已更新';
+      g(msgId).style.color='#2a6a2a';
+      setTimeout(function(){g(msgId).textContent=''},3000);
+    } else {
+      g(msgId).textContent='更新失敗';
+      g(msgId).style.color='#c0392b';
+    }
+  }).catch(function(e){
+    g(msgId).textContent='更新失敗';
+    g(msgId).style.color='#c0392b';
+  });
+}
+
+function showToast(msg){var t=g('toast');t.textContent=msg||'✓';t.classList.add('show');clearTimeout(window._t);window._t=setTimeout(function(){t.classList.remove('show')},1800)}
+</script>
+</body>
+</html>

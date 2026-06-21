@@ -1,0 +1,3 @@
+# 把 /sb/* 轉給中繼程式 (Netlify Function) 處理，由它在伺服器端去連 Supabase。
+# 這樣可避開 Netlify 直接代理 Supabase 會出現的 502。
+/sb/*  /.netlify/functions/sbproxy/:splat  200
